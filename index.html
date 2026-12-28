@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#05060a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Daily Flow" />
+  <title>Daily Flow</title>
+  <link rel="manifest" href="manifest.json" />
+  <link id="faviconLink" rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link id="appleIconLink" rel="apple-touch-icon" href="icon.svg" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #05060a;
+      --bg-card: #0c0f17;
+      --bg-elevated: #131826;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-bright: #38bdf8;
+      --blue-soft: rgba(59, 130, 246, 0.15);
+      --grad: linear-gradient(135deg, #ef4444 0%, #3b82f6 100%);
+      --radius: 20px;
+      --shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 10% 10%, rgba(239, 68, 68, 0.16), transparent 38%),
+        radial-gradient(circle at 90% 85%, rgba(37, 99, 235, 0.18), transparent 42%);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+
+    /* Online Required Screen */
+    .offline-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(5, 6, 10, 0.96); backdrop-filter: blur(8px);
+      display: grid; place-items: center; padding: 24px; text-align: center;
+    }
+    .offline-box {
+      max-width: 390px; background: var(--bg-card); border: 1px solid var(--red);
+      border-radius: 22px; padding: 28px 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+    }
+    .offline-box h2 { margin: 10px 0 6px; font-size: 1.3rem; }
+    .offline-box p { color: var(--muted); font-size: 0.92rem; }
+
+    /* Sign-In */
+    .auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+    .auth-card {
+      width: 100%; max-width: 450px;
+      background: linear-gradient(180deg, #101420 0%, #090b12 100%);
+      border: 1px solid #263147; border-radius: 24px; padding: 30px 26px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8), 0 0 35px rgba(59,130,246,0.14);
+      position: relative; overflow: hidden;
+    }
+    .auth-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--grad); }
+    .auth-logo { width: 64px; height: 64px; border-radius: 16px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 8px 26px rgba(59,130,246,0.35); }
+    .auth-card h1 { font-size: 1.7rem; font-weight: 800; margin-bottom: 6px; }
+    .auth-card p.sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .google-btn {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px;
+      padding: 13px 16px; border-radius: 14px; border: 1px solid #334155;
+      background: #fff; color: #0f172a; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    }
+    .divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .auth-input {
+      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text); font-size: 0.92rem; margin-bottom: 10px; outline: none;
+    }
+    .auth-input:focus { border-color: var(--blue); }
+    .error-msg { color: #fca5a5; background: var(--red-soft); border: 1px solid rgba(239,68,68,0.4); padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; margin-bottom: 10px; }
+    .btn-grad { width: 100%; border: none; border-radius: 12px; padding: 13px 16px; background: var(--grad); color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    .install-banner-btn {
+      margin-top: 12px; width: 100%; border: 1px solid rgba(59,130,246,0.45);
+      background: var(--blue-soft); color: var(--blue-bright); border-radius: 12px;
+      padding: 10px 14px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+
+    /* App Shell */
+    .container { max-width: 1140px; margin: 0 auto; padding: 20px 16px 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+    .brand-mark { width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 18px rgba(59,130,246,0.35); }
+    .brand h1 {
+      font-size: 1.48rem; font-weight: 800; line-height: 1.2;
+      background: linear-gradient(90deg, #fff 0%, #93c5fd 55%, #fca5a5 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .daily-quote { color: #cbd5e1; font-size: 0.86rem; font-style: italic; margin-top: 2px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .install-pill-btn {
+      border: 1px solid rgba(59,130,246,0.45); background: var(--blue-soft); color: var(--blue-bright);
+      padding: 8px 13px; border-radius: 999px; font-weight: 700; font-size: 0.82rem; cursor: pointer; white-space: nowrap;
+    }
+    .install-pill-btn:hover { background: var(--blue); color: #fff; }
+    .date-nav { display: flex; align-items: center; gap: 4px; background: var(--bg-card); padding: 5px 8px; border-radius: 999px; border: 1px solid var(--border); }
+    .date-nav button { border: none; background: transparent; color: var(--text); cursor: pointer; padding: 7px 11px; border-radius: 999px; font-weight: 700; font-size: 0.88rem; }
+    .date-nav button:hover { background: var(--bg-elevated); }
+    .date-nav .today-btn { background: var(--blue-soft); color: var(--blue-bright); }
+    .date-label { font-weight: 700; font-size: 0.88rem; padding: 0 6px; min-width: 140px; text-align: center; }
+
+    /* Circular Gmail Profile Icon */
+    .profile-menu-wrap { position: relative; flex-shrink: 0; }
+    .profile-circle-btn {
+      width: 44px; height: 44px; border-radius: 50%; border: 2px solid transparent;
+      background: linear-gradient(var(--bg-card), var(--bg-card)) padding-box, var(--grad) border-box;
+      color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer;
+      display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 18px rgba(59,130,246,0.3);
+    }
+    .profile-circle-btn img, .profile-dropdown-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-dropdown {
+      position: absolute; right: 0; top: 54px; width: 275px; background: #101522;
+      border: 1px solid #2b3852; border-radius: 18px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.85); z-index: 50;
+    }
+    .profile-dropdown-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .profile-dropdown-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--grad); display: grid; place-items: center; font-weight: 800; flex-shrink: 0; overflow: hidden; }
+    .profile-dropdown-info { overflow: hidden; }
+    .profile-dropdown-info strong { display: block; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile-dropdown-info .uid-pill { display: inline-block; font-size: 0.74rem; color: #fca5a5; font-weight: 700; margin-bottom: 2px; }
+    .profile-dropdown-info span.mail { display: block; font-size: 0.78rem; color: var(--blue-bright); word-break: break-all; }
+    .signout-btn { width: 100%; border: 1px solid rgba(239,68,68,0.45); background: var(--red-soft); color: #fca5a5; border-radius: 12px; padding: 9px 12px; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+    .signout-btn:hover { background: var(--red); color: #fff; }
+
+    @media (max-width: 720px) {
+      .topbar { align-items: flex-start; }
+      .topbar-right { width: 100%; justify-content: space-between; }
+      .date-nav { flex: 1; justify-content: space-between; }
+      .date-label { min-width: auto; font-size: 0.8rem; }
+    }
+
+    /* Dashboard Grid */
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 15px; position: relative; overflow: hidden;
+    }
+    .card.accent-blue { border-top: 3px solid var(--blue); }
+    .card.accent-red  { border-top: 3px solid var(--red); }
+    .card.accent-dual { border-top: 3px solid transparent; border-image: linear-gradient(90deg, var(--red), var(--blue)) 1; }
+    .card-full { grid-column: 1 / -1; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .card-title { display: flex; align-items: center; gap: 10px; font-size: 1.08rem; font-weight: 700; }
+    .pill-icon { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 1.15rem; }
+    .badge-stat { font-size: 0.82rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
+    .progress-track { width: 100%; height: 10px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+    /* Water */
+    .water-cups { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 9px; }
+    .cup-btn {
+      height: 60px; border-radius: 14px; border: 1px solid #1e293b; background: var(--bg-elevated);
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 1.15rem; color: #475569; transition: transform 0.12s, background 0.2s, border-color 0.2s;
+    }
+    .cup-btn:hover { transform: translateY(-2px); border-color: var(--blue); }
+    .cup-btn.filled { background: linear-gradient(180deg, rgba(59,130,246,0.3), rgba(29,78,216,0.18)); border-color: var(--blue); color: var(--blue-bright); box-shadow: 0 0 14px rgba(59,130,246,0.25); }
+    .cup-btn span { font-size: 0.66rem; font-weight: 700; margin-top: 2px; }
+    .water-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.84rem; color: var(--muted); }
+    .btn-group { display: flex; gap: 8px; align-items: center; }
+    .btn-sm { border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text); padding: 7px 12px; border-radius: 10px; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+    .btn-sm:hover { border-color: var(--blue); color: var(--blue-bright); }
+
+    /* Mood */
+    .mood-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .mood-btn { border: 1px solid var(--border); background: var(--bg-elevated); border-radius: 14px; padding: 12px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .mood-btn:hover { transform: translateY(-2px); border-color: var(--red); }
+    .mood-btn .emoji { font-size: 1.55rem; }
+    .mood-btn .label { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+    .mood-btn.selected { border-color: var(--red); background: var(--red-soft); box-shadow: 0 0 16px rgba(239,68,68,0.25); }
+    .mood-note { width: 100%; min-height: 76px; resize: vertical; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text); border-radius: 12px; padding: 10px 12px; font-family: inherit; font-size: 0.9rem; outline: none; }
+    .mood-note:focus { border-color: var(--red); }
+
+    /* Tasks + Tree */
+    .tasks-tree-layout { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 22px; align-items: stretch; }
+    @media (max-width: 860px) { .tasks-tree-layout { grid-template-columns: 1fr; } }
+    .input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .input-row input { flex: 1; min-width: 140px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text); font-size: 0.92rem; outline: none; }
+    .input-row input:focus { border-color: var(--blue); }
+    .btn-primary { border: none; background: var(--grad); color: #fff; padding: 11px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 0.88rem; white-space: nowrap; }
+    .task-list { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; margin-top: 12px; }
+    .task-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border); }
+    .task-left { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+    .task-left input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--red); cursor: pointer; flex-shrink: 0; }
+    .task-text { font-size: 0.93rem; word-break: break-word; }
+    .task-item.done { border-color: rgba(59,130,246,0.35); background: rgba(59,130,246,0.08); }
+    .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
+    .icon-action { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.98rem; padding: 5px 8px; border-radius: 8px; text-decoration: none; }
+    .icon-action:hover { color: var(--blue-bright); background: var(--blue-soft); }
+    .icon-action.del:hover { color: var(--red); background: var(--red-soft); }
+    .empty-state { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 20px 8px; }
+
+    .tree-panel {
+      background: radial-gradient(circle at 50% 42%, rgba(59,130,246,0.12), rgba(239,68,68,0.07) 55%, #06080e 100%);
+      border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: 8px;
+    }
+    .tree-badges-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .tree-stage-badge { font-size: 0.76rem; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: var(--bg-card); border: 1px solid #334155; color: #e2e8f0; }
+    .tree-svg-wrap { width: 100%; max-width: 280px; height: 235px; display: flex; align-items: center; justify-content: center; }
+    .leaf-pop { animation: leafPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes leafPop { 0% { opacity: 0; transform: scale(0.3); } 100% { opacity: 1; transform: scale(1); } }
+    .tree-caption { font-size: 0.84rem; color: var(--muted); }
+    .tree-caption strong { color: var(--text); }
+
+    /* Google Calendar */
+    .calendar-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .cal-status { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+    .dot.live { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .cal-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .cal-event { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-elevated); border-left: 4px solid var(--blue); }
+    .cal-event.source-google { border-left-color: var(--red); }
+    .cal-event-info strong { display: block; font-size: 0.92rem; }
+    .cal-event-info span { font-size: 0.78rem; color: var(--muted); }
+
+    /* Monthly Achievements */
+    .achieve-layout { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .achieve-layout { grid-template-columns: 1fr; } }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-box { background: var(--bg-elevated); border: 1px solid var(--border); padding: 12px 8px; border-radius: 14px; text-align: center; }
+    .stat-box .num { font-size: 1.38rem; font-weight: 800; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .stat-box .lbl { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .section-subtitle { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+    .badges-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 480px) { .badges-grid { grid-template-columns: 1fr; } }
+    .badge-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-elevated); opacity: 0.45; }
+    .badge-card.unlocked { opacity: 1; border-color: var(--blue); background: linear-gradient(135deg, rgba(239,68,68,0.16), rgba(59,130,246,0.18)); box-shadow: 0 0 18px rgba(59,130,246,0.15); }
+    .badge-icon { font-size: 1.4rem; }
+    .badge-info strong { display: block; font-size: 0.84rem; }
+    .badge-info span { font-size: 0.74rem; color: var(--muted); }
+    .month-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 16px; }
+    .day-cell { aspect-ratio: 1; border-radius: 10px; background: var(--bg-elevated); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .day-cell.active-day { border-color: var(--red); box-shadow: 0 0 10px rgba(239,68,68,0.35); color: #fff; }
+    .day-cell.has-data { background: rgba(59,130,246,0.14); color: #e2e8f0; }
+    .day-cell .mini-emoji { font-size: 0.8rem; line-height: 1; margin-top: 2px; }
+
+    /* Friends & Task Ranking */
+    .friends-layout { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 20px; }
+    @media (max-width: 860px) { .friends-layout { grid-template-columns: 1fr; } }
+    .rank-list { display: flex; flex-direction: column; gap: 9px; }
+    .rank-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--border);
+    }
+    .rank-row.is-me { border-color: var(--blue); background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(59,130,246,0.14)); }
+    .rank-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .rank-pos { width: 30px; text-align: center; font-weight: 800; font-size: 1rem; flex-shrink: 0; }
+    .rank-user strong { display: block; font-size: 0.92rem; }
+    .rank-user span { display: block; font-size: 0.76rem; color: var(--muted); }
+    .rank-score { text-align: right; flex-shrink: 0; }
+    .rank-score strong { display: block; font-size: 0.95rem; color: var(--blue-bright); }
+    .rank-score span { font-size: 0.74rem; color: var(--muted); }
+    .req-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .btn-accept { border: none; background: var(--blue); color: #fff; padding: 6px 11px; border-radius: 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .btn-decline { border: 1px solid rgba(239,68,68,0.5); background: var(--red-soft); color: #fca5a5; padding: 6px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #101522; border: 1px solid var(--blue); color: var(--text);
+      padding: 10px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8); z-index: 120; text-align: center; max-width: 92vw;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ONLINE CONNECTION GUARD -->
+  <div id="offlineOverlay" class="offline-overlay hidden">
+    <div class="offline-box">
+      <div style="font-size:2.4rem;">🌐</div>
+      <h2>Internet Connection Required</h2>
+      <p>Daily Flow is an online app. Please turn on Wi-Fi or mobile data to sync tasks, Google Calendar, and friends.</p>
+    </div>
+  </div>
+
+  <!-- GOOGLE SIGN-IN SCREEN -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo" id="authLogoSlot"></div>
+      <h1>Daily Flow</h1>
+      <p class="sub">Sign in with your Google Account and claim your unique User ID to track 3L water, tasks, mood, calendar, and friends online.</p>
+
+      <button id="googleOAuthBtn" class="google-btn" type="button">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>Sign in with Google</span>
+      </button>
+
+      <div class="divider">or sign in with gmail & unique user id</div>
+
+      <form id="localSignInForm">
+        <input type="text" id="localNameInput" class="auth-input" placeholder="Your Name (e.g. Alex)" required />
+        <input type="email" id="localEmailInput" class="auth-input" placeholder="Gmail ID (e.g. alex@gmail.com)" required />
+        <input type="text" id="localUserIdInput" class="auth-input" placeholder="Unique User ID (e.g. alex_01, 3-20 chars)" required />
+        <div id="authErrorMsg" class="error-msg hidden"></div>
+        <button type="submit" class="btn-grad">Sign In Online →</button>
+      </form>
+
+      <button type="button" id="authInstallBtn" class="install-banner-btn">⬇ Download APK</button>
+    </div>
+  </section>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="appShell" class="container hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" id="headerLogoSlot"></div>
+        <div>
+          <h1>Daily Flow</h1>
+          <p class="daily-quote" id="dailyQuote"></p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="topInstallBtn" class="install-pill-btn">⬇ Download APK</button>
+        <div class="date-nav">
+          <button id="prevDayBtn" title="Previous day">←</button>
+          <span class="date-label" id="dateLabel"></span>
+          <button id="nextDayBtn" title="Next day">→</button>
+          <button id="todayBtn" class="today-btn">Today</button>
+        </div>
+
+        <div class="profile-menu-wrap" id="profileMenuWrap">
+          <button id="profileCircleBtn" class="profile-circle-btn" title="Click to view Gmail & User ID">G</button>
+          <div id="profileDropdown" class="profile-dropdown hidden">
+            <div class="profile-dropdown-head">
+              <div class="profile-dropdown-avatar" id="dropdownAvatar">G</div>
+              <div class="profile-dropdown-info">
+                <strong id="dropdownName">User</strong>
+                <span class="uid-pill" id="dropdownUserId">@user</span>
+                <span class="mail" id="dropdownEmail">user@gmail.com</span>
+              </div>
+            </div>
+            <button id="signOutBtn" class="signout-btn">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- 1. Water Tracker -->
+      <section class="card accent-blue">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="pill-icon" style="background: var(--blue-soft); color: var(--blue-bright);">💧</div>
+            <span>Water Intake</span>
+          </div>
+          <span class="badge-stat" id="waterStat" style="background: var(--blue-soft); color: var(--blue-bright);">0.00 L / 3.00 L</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="waterProgress" style="width: 0%; background: linear-gradient(90deg, #1d4ed8, #38bdf8);"></div>
+        </div>
+        <div class="water-cups" id="waterCups"></div>
+        <div class="water-controls">
+          <span id="waterMlText">0 ml / 3000 ml (12 × 250 ml glasses)</span>
+          <div class="btn-group">
+            <button class="btn-sm" id="decGoalBtn">- Goal</button>
+            <button class="btn-sm" id="incGoalBtn">+ Goal</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Mood of the Day -->
+      <section class="card accent-red">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="pill-icon" style="background: var(--red-soft); color: var(--red);">🔥</div>
+            <span>Mood of the Day</span>
+          </div>
+          <span class="badge-stat" id="moodStat" style="background: var(--red-soft); color: #fca5a5;">Not set</span>
+        </div>
+        <div class="mood-grid" id="moodGrid"></div>
+        <textarea id="moodNote" class="mood-note" placeholder="Optional: How did today feel? Write a quick reflection..."></textarea>
+      </section>
+
+      <!-- 3. Daily Tasks + Glowing Tree -->
+      <section class="card card-full accent-dual">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="pill-icon" style="background: var(--grad); color: #fff;">🌿</div>
+            <span>Daily Tasks & Glowing Tree</span>
+          </div>
+          <span class="badge-stat" id="taskStat" style="background: var(--bg-elevated); border: 1px solid var(--border); color: #e2e8f0;">0 / 0 done</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="taskProgress" style="width: 0%; background: var(--grad);"></div>
+        </div>
+        <div class="tasks-tree-layout">
+          <div>
+            <form class="input-row" id="taskForm">
+              <input type="text" id="taskInput" placeholder="Add a daily task..." autocomplete="off" />
+              <button type="submit" class="btn-primary">Add Task</button>
+            </form>
+            <ul class="task-list" id="taskList"></ul>
+          </div>
+          <div class="tree-panel">
+            <div class="tree-badges-row">
+              <span class="tree-stage-badge" id="treeStageBadge">🌱 Dormant Seed · 0%</span>
+              <span class="tree-stage-badge" id="treeLeafThemeBadge">🌸 Japan Sakura Pink</span>
+            </div>
+            <div class="tree-svg-wrap" id="treeSvgWrap"></div>
+            <p class="tree-caption" id="treeCaption"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Google Calendar -->
+      <section class="card card-full accent-blue">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="pill-icon" style="background: var(--blue-soft); color: var(--blue-bright);">📅</div>
+            <span>Google Calendar</span>
+          </div>
+          <div class="calendar-toolbar">
+            <div class="cal-status">
+              <span class="dot" id="calDot"></span>
+              <span id="calStatusText">Online Schedule</span>
+            </div>
+            <div class="btn-group">
+              <button class="btn-sm" id="syncGoogleCalBtn">↻ Sync Google Calendar</button>
+              <a class="btn-sm" href="https://calendar.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open Google Calendar ↗</a>
+            </div>
+          </div>
+        </div>
+        <form class="input-row" id="calEventForm">
+          <input type="text" id="calTitleInput" placeholder="Add event title (e.g. Workout, Team Sync)..." required />
+          <input type="time" id="calTimeInput" value="10:00" style="max-width: 130px;" />
+          <button type="submit" class="btn-primary">Add Event</button>
+        </form>
+        <div class="cal-list" id="calEventList"></div>
+      </section>
+
+      <!-- 5. Monthly Achievements -->
+      <section class="card card-full accent-red">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="pill-icon" style="background: var(--red-soft); color: var(--red);">🏆</div>
+            <span id="monthTitle">Monthly Achievements</span>
+          </div>
+          <span class="badge-stat" id="badgeCount" style="background: var(--grad); color: #fff;">0 / 4 badges</span>
+        </div>
+        <div class="achieve-layout">
+          <div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="num" id="statHydratedDays">0</div><div class="lbl">3L+ Hydrated Days</div></div>
+              <div class="stat-box"><div class="num" id="statTasksDone">0</div><div class="lbl">Tasks Completed</div></div>
+              <div class="stat-box"><div class="num" id="statMoodDays">0</div><div class="lbl">Moods Logged</div></div>
+            </div>
+            <div class="section-subtitle">Unlocked Milestones</div>
+            <div class="badges-grid" id="badgesGrid"></div>
+          </div>
+          <div>
+            <div class="section-subtitle">Month Check-in Map (Click any day)</div>
+            <div class="month-calendar" id="monthCalendar"></div>
+            <div class="section-subtitle">My Monthly Wins & Goals</div>
+            <form class="input-row" id="monthlyGoalForm" style="margin-bottom: 10px;">
+              <input type="text" id="monthlyGoalInput" placeholder="Add a monthly goal or achievement..." autocomplete="off" />
+              <button type="submit" class="btn-primary">Add</button>
+            </form>
+            <ul class="task-list" id="monthlyGoalList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Friends & Task Completion Ranking -->
+      <section class="card card-full accent-dual">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="pill-icon" style="background: var(--grad); color: #fff;">👥</div>
+            <span>Friends & Task Ranking</span>
+          </div>
+          <div class="btn-group">
+            <span class="badge-stat" id="myUserIdBadge" style="background: var(--blue-soft); color: var(--blue-bright);">Your ID: @user</span>
+            <button class="btn-sm" id="refreshFriendsBtn">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div id="claimIdBox" class="hidden" style="background: var(--bg-elevated); border: 1px solid var(--blue); padding: 14px; border-radius: 14px;">
+          <div class="section-subtitle" style="margin-bottom: 6px;">Choose Your Unique User ID (Required for Friends)</div>
+          <form class="input-row" id="claimIdForm">
+            <input type="text" id="claimIdInput" placeholder="Enter unique User ID (e.g. alex_01)" required />
+            <button type="submit" class="btn-primary">Claim ID</button>
+          </form>
+          <div id="claimIdError" class="error-msg hidden" style="margin-top:8px; margin-bottom:0;"></div>
+        </div>
+
+        <div class="friends-layout">
+          <div>
+            <div class="section-subtitle">Add Friend by User ID</div>
+            <form class="input-row" id="addFriendForm" style="margin-bottom: 10px;">
+              <input type="text" id="friendIdInput" placeholder="Enter friend's User ID (e.g. maya_99)" autocomplete="off" />
+              <button type="submit" class="btn-primary">Send Request</button>
+            </form>
+            <div id="friendFeedback" class="error-msg hidden"></div>
+
+            <div class="section-subtitle" style="margin-top: 14px;">Incoming Friend Requests</div>
+            <div id="incomingRequestsList"></div>
+
+            <div class="section-subtitle" style="margin-top: 14px;">Your Direct Friends</div>
+            <div id="directFriendsList"></div>
+          </div>
+
+          <div>
+            <div class="section-subtitle">Friends Leaderboard (Ranked by Tasks Completed)</div>
+            <div class="rank-list" id="friendsRankingList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const DEFAULT_FIREBASE_URL = "https://daily-flow-a2db0-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DEFAULT_GOOGLE_CLIENT_ID = "";
+
+    const GLOW_TREE_LOGO_SVG = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+        <defs>
+          <linearGradient id="tBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b0f1a"/><stop offset="100%" stop-color="#05060a"/></linearGradient>
+          <linearGradient id="tRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient>
+          <filter id="tGW" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feFlood flood-color="#fff" flood-opacity="0.85" result="c"/><feComposite in="c" in2="b" operator="in" result="cb"/><feMerge><feMergeNode in="cb"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="tGP" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8" result="b"/><feFlood flood-color="#f472b6" flood-opacity="0.9" result="c"/><feComposite in="c" in2="b" operator="in" result="cb"/><feMerge><feMergeNode in="cb"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="tGG" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8" result="b"/><feFlood flood-color="#22c55e" flood-opacity="0.9" result="c"/><feComposite in="c" in2="b" operator="in" result="cb"/><feMerge><feMergeNode in="cb"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <rect width="512" height="512" rx="116" fill="url(#tBg)"/>
+        <rect x="14" y="14" width="484" height="484" rx="104" fill="none" stroke="url(#tRing)" stroke-width="10" opacity="0.88"/>
+        <ellipse cx="256" cy="422" rx="130" ry="20" fill="#111827" stroke="#334155" stroke-width="4"/>
+        <path d="M226 420 Q246 390 245 315 Q243 265 248 220 L264 220 Q269 265 267 315 Q266 390 286 420 Z" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/>
+        <path d="M248 302 Q200 264 156 238" stroke="#64748b" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M264 292 Q312 256 356 232" stroke="#64748b" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M250 248 Q214 196 184 162" stroke="#64748b" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <path d="M262 248 Q298 196 328 162" stroke="#64748b" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <path d="M256 226 L256 132" stroke="#64748b" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <g transform="translate(256, 118) scale(1.9)" filter="url(#tGW)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#ffffff"/></g>
+        <g transform="translate(182, 152) rotate(-38) scale(1.8)" filter="url(#tGP)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#f9a8d4"/></g>
+        <g transform="translate(330, 152) rotate(38) scale(1.8)" filter="url(#tGG)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#4ade80"/></g>
+        <g transform="translate(148, 224) rotate(-60) scale(1.75)" filter="url(#tGG)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#22c55e"/></g>
+        <g transform="translate(364, 224) rotate(60) scale(1.75)" filter="url(#tGP)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#f472b6"/></g>
+        <g transform="translate(214, 196) rotate(-20) scale(1.7)" filter="url(#tGW)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#f8fafc"/></g>
+        <g transform="translate(298, 196) rotate(20) scale(1.7)" filter="url(#tGP)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#f9a8d4"/></g>
+        <g transform="translate(256, 178) scale(1.6)" filter="url(#tGG)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="#4ade80"/></g>
+      </svg>
+    `;
+
+    const LAUNCHER_ICON_SVG = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="sqS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#242427"/><stop offset="50%" stop-color="#18181b"/><stop offset="100%" stop-color="#101012"/></linearGradient>
+          <linearGradient id="sqR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#48484e"/><stop offset="35%" stop-color="#27272b"/><stop offset="100%" stop-color="#141417"/></linearGradient>
+          <filter id="nW" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4.5" result="b1"/><feMerge><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <clipPath id="sqC"><rect x="52" y="52" width="408" height="408" rx="94"/></clipPath>
+        </defs>
+        <rect width="512" height="512" fill="#050506"/>
+        <rect x="52" y="52" width="408" height="408" rx="94" fill="url(#sqS)" stroke="url(#sqR)" stroke-width="4"/>
+        <g clip-path="url(#sqC)" filter="url(#nW)" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke-width="5.2" d="M 72 256 L 86 256 C 91 256, 94 261, 98 261 C 103 261, 105 239, 110 239 C 115 239, 117 284, 122 284 C 127 284, 129 212, 134 212 C 139 212, 141 296, 146 296 C 151 296, 152 192, 157 192 C 162 192, 164 286, 169 286 C 174 286, 176 236, 181 236 C 186 236, 188 272, 193 272 C 198 272, 200 220, 205 220 C 210 220, 212 270, 217 270 C 222 270, 224 238, 229 238 C 233 238, 236 256, 242 254"/>
+          <path stroke-width="5.2" d="M 264 256 C 269 256, 272 251, 276 251 C 280 251, 282 262, 286 262 C 291 262, 293 244, 298 244 C 303 244, 305 276, 310 276 C 315 276, 317 224, 322 224 C 327 224, 329 294, 334 294 C 339 294, 341 206, 346 206 C 351 206, 353 314, 358 314 C 363 314, 365 184, 370 184 C 375 184, 377 328, 382 328 C 387 328, 389 196, 394 196 C 399 196, 401 308, 406 308 C 411 308, 413 214, 418 214 C 423 214, 425 286, 430 286 C 434 286, 436 242, 440 242 C 444 242, 446 262, 450 262 C 453 262, 455 256, 458 256 L 460 256"/>
+          <path stroke-width="5.6" d="M 142 301 C 141 308, 146 310, 154 307 C 176 298, 208 268, 294 174"/>
+          <path stroke-width="5.6" d="M 150 308 C 180 298, 238 258, 362 164"/>
+          <path stroke-width="5.6" d="M 244 226 C 204 266, 198 298, 224 316 C 250 334, 306 344, 368 356"/>
+          <path stroke-width="5.6" d="M 284 220 C 234 256, 226 290, 248 314 C 262 328, 284 336, 314 344"/>
+        </g>
+      </svg>
+    `;
+
+    document.getElementById("authLogoSlot").innerHTML = GLOW_TREE_LOGO_SVG;
+    document.getElementById("headerLogoSlot").innerHTML = GLOW_TREE_LOGO_SVG;
+    const launcherDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(LAUNCHER_ICON_SVG.trim());
+    document.getElementById("faviconLink").href = launcherDataUrl;
+    document.getElementById("appleIconLink").href = launcherDataUrl;
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    function updateOnlineStatus() {
+      document.getElementById("offlineOverlay").classList.toggle("hidden", navigator.onLine);
+    }
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+    updateOnlineStatus();
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 3800);
+    }
+
+    const APK_DOWNLOADED_KEY = "daily_flow_apk_downloaded";
+    function isInsideApkOrStandalone() {
+      const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const isCapacitor = Boolean(window.Capacitor?.isNativePlatform?.());
+      return standalone || isCapacitor;
+    }
+
+    function updateDownloadButtonVisibility() {
+      const alreadyDownloaded = localStorage.getItem(APK_DOWNLOADED_KEY) === "1";
+      const isChromeWebLink = location.protocol.startsWith("http") && !isInsideApkOrStandalone();
+      const showBtn = isChromeWebLink && !alreadyDownloaded;
+      document.getElementById("authInstallBtn").classList.toggle("hidden", !showBtn);
+      document.getElementById("topInstallBtn").classList.toggle("hidden", !showBtn);
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+
+    async function handleApkDownload() {
+      try {
+        const res = await fetch("./DailyFlow.apk", { method: "HEAD", cache: "no-store" });
+        if (res.ok) {
+          const a = document.createElement("a");
+          a.href = "./DailyFlow.apk";
+          a.download = "DailyFlow.apk";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          localStorage.setItem(APK_DOWNLOADED_KEY, "1");
+          updateDownloadButtonVisibility();
+          showToast("Downloading DailyFlow.apk...");
+          return;
+        }
+      } catch (err) {}
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice?.outcome === "accepted") {
+          localStorage.setItem(APK_DOWNLOADED_KEY, "1");
+          updateDownloadButtonVisibility();
+        }
+        return;
+      }
+      showToast("Deploy via GitHub Actions to auto-build DailyFlow.apk.");
+    }
+
+    document.getElementById("authInstallBtn").onclick = handleApkDownload;
+    document.getElementById("topInstallBtn").onclick = handleApkDownload;
+    updateDownloadButtonVisibility();
+
+    const STORAGE_KEY = "daily_flow_v4";
+    const REGISTRY_KEY = "daily_flow_online_registry_v1";
+    const DEFAULT_WATER_GLASSES = 12;
+
+    const DAILY_THOUGHTS = [
+      "“Where there is love there is life.” — Care for yourself gently today.",
+      "“Small steps done with love grow into extraordinary days.”",
+      "“Give yourself the same kindness and patience you freely give to others.”",
+      "“Every morning brings a quiet promise: you are stronger than yesterday.”",
+      "“Do what you can today with a peaceful heart and steady focus.”",
+      "“Love yourself enough to stay hydrated, keep your promises, and rest well.”",
+      "“Progress is built in gentle, consistent moments.”",
+      "“Let gratitude soften your worries and motivation guide your hands.”",
+      "“You are worthy of every good thing you are working toward.”",
+      "“Light up today with one kind act and one brave task completed.”",
+      "“Growth takes time—even the brightest blossoms bloom leaf by leaf.”",
+      "“Fill your own cup first so your love can overflow naturally.”",
+      "“Believe in the quiet magic of showing up for yourself every day.”",
+      "“Peace begins the moment you celebrate how far you have already come.”",
+      "“A calm mind and a loving heart can move any mountain.”",
+      "“Your consistency today is a love letter to your future self.”",
+      "“May today bring clarity to your goals and warmth to your heart.”",
+      "“Even a single completed task is proof that you are moving forward.”",
+      "“Stay soft, stay focused, and let your effort speak gently.”",
+      "“When you nurture your body and mind, everything around you blooms.”",
+      "“Choose joy in small routines and love in every conversation.”",
+      "“You don’t have to rush—steady, loving effort wins every time.”",
+      "“Speak to yourself with love; you are listening.”",
+      "“Today is a fresh page—write it with courage and kindness.”",
+      "“Keep going; the seeds you water today will shade you tomorrow.”",
+      "“Real strength is gentle, patient, and deeply rooted in self-love.”",
+      "“Honor your energy, protect your peace, and finish one meaningful thing.”",
+      "“Love transforms ordinary routines into sacred rituals.”",
+      "“Every drop of water, every task, every breath is an act of self-care.”",
+      "“Trust the timing of your growth and shine brightly today.”",
+      "“Let love be your anchor and purpose be your compass.”"
+    ];
+
+    const LEAF_THEMES = [
+      { name: "🤍 Luminous White", fillPrimary: "#ffffff", fillSecondary: "#e2e8f0", veinColor: "#93c5fd", glowColor: "#ffffff" },
+      { name: "🌸 Japan Sakura Pink", fillPrimary: "#f9a8d4", fillSecondary: "#f472b6", veinColor: "#fce7f3", glowColor: "#f472b6" },
+      { name: "🍃 Emerald Green", fillPrimary: "#4ade80", fillSecondary: "#22c55e", veinColor: "#dcfce7", glowColor: "#22c55e" }
+    ];
+
+    const MOODS = [
+      { id: "amazing", emoji: "🤩", label: "Amazing" },
+      { id: "happy", emoji: "😊", label: "Happy" },
+      { id: "calm", emoji: "😌", label: "Calm" },
+      { id: "tired", emoji: "😴", label: "Tired" },
+      { id: "stressed", emoji: "😣", label: "Stressed" },
+      { id: "sad", emoji: "😔", label: "Low" }
+    ];
+
+    function getFirebaseUrl() {
+      return DEFAULT_FIREBASE_URL.trim().replace(/\/+$/, "");
+    }
+    function normalizeUserId(raw) { return String(raw || "").trim().toLowerCase().replace(/^@+/, ""); }
+    function isValidUserId(uid) { return /^[a-z0-9_]{3,20}$/.test(uid); }
+    function emailToKey(email) {
+      return btoa(unescape(encodeURIComponent(String(email).trim().toLowerCase())))
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function getLocalRegistry() {
+      try { const raw = localStorage.getItem(REGISTRY_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+      return { users: {}, userByEmail: {}, friendRequests: {}, friendships: {}, stats: {} };
+    }
+    function saveLocalRegistry(reg) { localStorage.setItem(REGISTRY_KEY, JSON.stringify(reg)); }
+
+    async function dbGet(path) {
+      const fb = getFirebaseUrl();
+      if (fb) {
+        const res = await fetch(`${fb}/${path}.json`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Cloud DB error");
+        return await res.json();
+      }
+      const reg = getLocalRegistry();
+      let cur = reg;
+      for (const p of path.split("/").filter(Boolean)) {
+        if (!cur || typeof cur !== "object") return null;
+        cur = cur[p];
+      }
+      return cur === undefined ? null : cur;
+    }
+
+    async function dbPut(path, data) {
+      const fb = getFirebaseUrl();
+      if (fb) {
+        const res = await fetch(`${fb}/${path}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
+        });
+        if (!res.ok) throw new Error("Cloud write failed");
+        return await res.json();
+      }
+      const reg = getLocalRegistry();
+      const parts = path.split("/").filter(Boolean);
+      let cur = reg;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!cur[parts[i]] || typeof cur[parts[i]] !== "object") cur[parts[i]] = {};
+        cur = cur[parts[i]];
+      }
+      cur[parts[parts.length - 1]] = data;
+      saveLocalRegistry(reg);
+      return data;
+    }
+
+    async function dbDelete(path) {
+      const fb = getFirebaseUrl();
+      if (fb) { await fetch(`${fb}/${path}.json`, { method: "DELETE" }); return; }
+      const reg = getLocalRegistry();
+      const parts = path.split("/").filter(Boolean);
+      let cur = reg;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!cur[parts[i]]) return;
+        cur = cur[parts[i]];
+      }
+      delete cur[parts[parts.length - 1]];
+      saveLocalRegistry(reg);
+    }
+
+    async function claimUniqueUserId(rawUserId, name, email) {
+      if (!navigator.onLine) return { ok: false, error: "Internet connection required." };
+      const uid = normalizeUserId(rawUserId);
+      if (!isValidUserId(uid)) return { ok: false, error: "User ID must be 3-20 characters (letters, numbers, or _)." };
+      const normEmail = email.trim().toLowerCase();
+      const eKey = emailToKey(normEmail);
+
+      const existingByEmail = await dbGet(`userByEmail/${eKey}`);
+      if (existingByEmail && existingByEmail !== uid) {
+        return { ok: false, error: `This Gmail already owns @${existingByEmail}. Use @${existingByEmail}.` };
+      }
+      const existingUser = await dbGet(`users/${uid}`);
+      if (existingUser && existingUser.email !== normEmail) {
+        return { ok: false, error: `User ID "@${uid}" is already taken. Please choose another.` };
+      }
+      if (!existingUser) {
+        await dbPut(`users/${uid}`, { userId: uid, name, email: normEmail, createdAt: Date.now() });
+      }
+      await dbPut(`userByEmail/${eKey}`, uid);
+      return { ok: true, userId: uid };
+    }
+
+    let currentDate = new Date();
+    let googleAccessToken = null;
+    let store = loadStore();
+
+    function loadStore() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+      return { currentUser: null, workspaces: {} };
+    }
+    function saveStore() { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
+
+    function getWorkspace() {
+      const email = store.currentUser?.email || "default";
+      if (!store.workspaces[email]) {
+        store.workspaces[email] = { days: {}, monthlyGoals: {}, events: {}, defaultWaterGoal: DEFAULT_WATER_GLASSES };
+      }
+      return store.workspaces[email];
+    }
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function getDateKey(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`; }
+    function getMonthKey(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`; }
+    function getDayIndex(date) { return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000); }
+
+    function getDayData(dateKey) {
+      const ws = getWorkspace();
+      if (!ws.days[dateKey]) {
+        ws.days[dateKey] = { water: 0, waterGoal: ws.defaultWaterGoal || DEFAULT_WATER_GLASSES, tasks: [], mood: null, note: "" };
+      }
+      return ws.days[dateKey];
+    }
+    function getMonthlyGoals(monthKey) {
+      const ws = getWorkspace();
+      if (!ws.monthlyGoals[monthKey]) ws.monthlyGoals[monthKey] = [];
+      return ws.monthlyGoals[monthKey];
+    }
+    function getLocalEvents(dateKey) {
+      const ws = getWorkspace();
+      if (!ws.events[dateKey]) ws.events[dateKey] = [];
+      return ws.events[dateKey];
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    async function syncMyOnlineStats() {
+      const u = store.currentUser;
+      if (!u || !u.userId || !navigator.onLine) return;
+      const ws = getWorkspace();
+      const todayKey = getDateKey(new Date());
+      const monthKey = getMonthKey(new Date());
+      const todayData = ws.days[todayKey] || { tasks: [] };
+      const doneToday = (todayData.tasks || []).filter(t => t.done).length;
+      const totalToday = (todayData.tasks || []).length;
+      let doneMonth = 0;
+      Object.keys(ws.days).forEach(k => {
+        if (k.startsWith(monthKey)) doneMonth += (ws.days[k].tasks || []).filter(t => t.done).length;
+      });
+      try {
+        await dbPut(`stats/${u.userId}`, { userId: u.userId, name: u.name, doneToday, totalToday, doneMonth, updatedAt: Date.now() });
+      } catch (e) {}
+    }
+
+    const profileCircleBtn = document.getElementById("profileCircleBtn");
+    const profileDropdown = document.getElementById("profileDropdown");
+    profileCircleBtn.addEventListener("click", (e) => { e.stopPropagation(); profileDropdown.classList.toggle("hidden"); });
+    document.addEventListener("click", (e) => {
+      if (!document.getElementById("profileMenuWrap").contains(e.target)) profileDropdown.classList.add("hidden");
+    });
+
+    document.getElementById("localSignInForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("authErrorMsg");
+      errEl.classList.add("hidden");
+      const name = document.getElementById("localNameInput").value.trim();
+      const email = document.getElementById("localEmailInput").value.trim().toLowerCase();
+      const rawId = document.getElementById("localUserIdInput").value;
+      try {
+        const claim = await claimUniqueUserId(rawId, name, email);
+        if (!claim.ok) { errEl.textContent = claim.error; errEl.classList.remove("hidden"); return; }
+        await signInUser({ name, email, userId: claim.userId, picture: null, mode: "online" });
+      } catch (err) {
+        errEl.textContent = "Could not connect to database. Check your internet connection.";
+        errEl.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("googleOAuthBtn").onclick = () => {
+      const clientId = DEFAULT_GOOGLE_CLIENT_ID.trim();
+      if (!clientId || typeof google === "undefined" || !google.accounts?.oauth2) {
+        document.getElementById("localNameInput").focus();
+        showToast("Please enter your Name, Gmail ID & Unique User ID below.");
+        return;
+      }
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "openid email profile https://www.googleapis.com/auth/calendar.events",
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error) { showToast("Google Sign-In failed."); return; }
+          googleAccessToken = tokenResponse.access_token;
+          try {
+            const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+            const profile = await res.json();
+            const email = (profile.email || "").toLowerCase();
+            const existingUid = await dbGet(`userByEmail/${emailToKey(email)}`);
+            await signInUser({ name: profile.name || "Google User", email, userId: existingUid || null, picture: profile.picture || null, mode: "google" });
+            fetchGoogleCalendarEvents();
+          } catch (err) { showToast("Signed in, but could not fetch Google profile."); }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: "consent" });
+    };
+
+    async function signInUser(user) {
+      store.currentUser = user;
+      saveStore();
+      updateAuthUI();
+      await syncMyOnlineStats();
+      render();
+      refreshFriendsSection();
+    }
+
+    document.getElementById("signOutBtn").onclick = () => {
+      if (googleAccessToken && typeof google !== "undefined" && google.accounts?.oauth2) {
+        google.accounts.oauth2.revoke(googleAccessToken, () => {});
+      }
+      googleAccessToken = null;
+      store.currentUser = null;
+      saveStore();
+      profileDropdown.classList.add("hidden");
+      updateAuthUI();
+    };
+
+    function updateAuthUI() {
+      const signedIn = Boolean(store.currentUser);
+      document.getElementById("authScreen").classList.toggle("hidden", signedIn);
+      document.getElementById("appShell").classList.toggle("hidden", !signedIn);
+      if (signedIn) {
+        const u = store.currentUser;
+        document.getElementById("dropdownName").textContent = u.name;
+        document.getElementById("dropdownUserId").textContent = u.userId ? `@${u.userId}` : "No User ID yet";
+        document.getElementById("dropdownEmail").textContent = u.email;
+        document.getElementById("myUserIdBadge").textContent = u.userId ? `Your ID: @${u.userId}` : "Claim User ID";
+        document.getElementById("claimIdBox").classList.toggle("hidden", Boolean(u.userId));
+        const initial = (u.name || "U").charAt(0).toUpperCase();
+        const circleBtn = document.getElementById("profileCircleBtn");
+        const dropAvatar = document.getElementById("dropdownAvatar");
+        if (u.picture) {
+          const imgHtml = `<img src="${escapeHtml(u.picture)}" alt="Profile" />`;
+          circleBtn.innerHTML = imgHtml;
+          dropAvatar.innerHTML = imgHtml;
+        } else {
+          circleBtn.textContent = initial;
+          dropAvatar.textContent = initial;
+        }
+      }
+    }
+
+    document.getElementById("claimIdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("claimIdError");
+      errEl.classList.add("hidden");
+      const u = store.currentUser;
+      const res = await claimUniqueUserId(document.getElementById("claimIdInput").value, u.name, u.email);
+      if (!res.ok) { errEl.textContent = res.error; errEl.classList.remove("hidden"); return; }
+      u.userId = res.userId;
+      saveStore(); updateAuthUI();
+      await syncMyOnlineStats(); refreshFriendsSection();
+      showToast(`Claimed @${res.userId}!`);
+    });
+
+    function showFriendFeedback(msg, isSuccess = false) {
+      const el = document.getElementById("friendFeedback");
+      el.textContent = msg;
+      el.style.color = isSuccess ? "#86efac" : "#fca5a5";
+      el.style.background = isSuccess ? "rgba(34,197,94,0.14)" : "var(--red-soft)";
+      el.style.borderColor = isSuccess ? "rgba(34,197,94,0.4)" : "rgba(239,68,68,0.4)";
+      el.classList.remove("hidden");
+    }
+
+    document.getElementById("addFriendForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      document.getElementById("friendFeedback").classList.add("hidden");
+      const u = store.currentUser;
+      if (!u?.userId) { showFriendFeedback("Please claim your User ID first."); return; }
+      const targetId = normalizeUserId(document.getElementById("friendIdInput").value);
+      if (!isValidUserId(targetId)) { showFriendFeedback("Enter a valid User ID (3-20 letters, numbers, or _)."); return; }
+      if (targetId === u.userId) { showFriendFeedback("You cannot send a friend request to yourself."); return; }
+
+      const targetUser = await dbGet(`users/${targetId}`);
+      if (!targetUser) { showFriendFeedback(`User "@${targetId}" does not exist.`); return; }
+      if (await dbGet(`friendships/${u.userId}/${targetId}`)) { showFriendFeedback(`@${targetId} is already your friend.`); return; }
+
+      await dbPut(`friendRequests/${targetId}/${u.userId}`, { fromId: u.userId, fromName: u.name, createdAt: Date.now() });
+      document.getElementById("friendIdInput").value = "";
+      showFriendFeedback(`Friend request sent to @${targetId}!`, true);
+    });
+
+    async function acceptFriendRequest(fromId) {
+      const myId = store.currentUser?.userId;
+      if (!myId) return;
+      await dbPut(`friendships/${myId}/${fromId}`, true);
+      await dbPut(`friendships/${fromId}/${myId}`, true);
+      await dbDelete(`friendRequests/${myId}/${fromId}`);
+      showToast(`You and @${fromId} are now friends!`);
+      refreshFriendsSection();
+    }
+
+    async function declineFriendRequest(fromId) {
+      const myId = store.currentUser?.userId;
+      if (!myId) return;
+      await dbDelete(`friendRequests/${myId}/${fromId}`);
+      refreshFriendsSection();
+    }
+
+    async function removeFriend(friendId) {
+      const myId = store.currentUser?.userId;
+      if (!myId) return;
+      await dbDelete(`friendships/${myId}/${friendId}`);
+      await dbDelete(`friendships/${friendId}/${myId}`);
+      showToast(`Removed @${friendId} from your friends.`);
+      refreshFriendsSection();
+    }
+
+    async function refreshFriendsSection() {
+      const u = store.currentUser;
+      const reqEl = document.getElementById("incomingRequestsList");
+      const friendsEl = document.getElementById("directFriendsList");
+      const rankEl = document.getElementById("friendsRankingList");
+
+      if (!u || !u.userId) {
+        reqEl.innerHTML = `<div class="empty-state">Claim a User ID to receive requests.</div>`;
+        friendsEl.innerHTML = `<div class="empty-state">No friends yet.</div>`;
+        rankEl.innerHTML = `<div class="empty-state">Claim a User ID to see rankings.</div>`;
+        return;
+      }
+
+      const incomingObj = (await dbGet(`friendRequests/${u.userId}`)) || {};
+      const incoming = Object.values(incomingObj);
+      if (incoming.length === 0) {
+        reqEl.innerHTML = `<div class="empty-state" style="padding:10px;">No pending friend requests.</div>`;
+      } else {
+        reqEl.innerHTML = "";
+        incoming.forEach(req => {
+          const div = document.createElement("div");
+          div.className = "req-card";
+          div.innerHTML = `
+            <div><strong>${escapeHtml(req.fromName)}</strong><span style="font-size:0.78rem; color:var(--blue-bright); display:block;">@${escapeHtml(req.fromId)}</span></div>
+            <div class="btn-group"><button class="btn-accept">Accept</button><button class="btn-decline">Decline</button></div>
+          `;
+          div.querySelector(".btn-accept").onclick = () => acceptFriendRequest(req.fromId);
+          div.querySelector(".btn-decline").onclick = () => declineFriendRequest(req.fromId);
+          reqEl.appendChild(div);
+        });
+      }
+
+      const myFriendsMap = (await dbGet(`friendships/${u.userId}`)) || {};
+      const friendIds = Object.keys(myFriendsMap).filter(fid => myFriendsMap[fid]);
+
+      if (friendIds.length === 0) {
+        friendsEl.innerHTML = `<div class="empty-state" style="padding:10px;">No friends added yet.</div>`;
+      } else {
+        friendsEl.innerHTML = "";
+        for (const fid of friendIds) {
+          const fProfile = await dbGet(`users/${fid}`);
+          const div = document.createElement("div");
+          div.className = "req-card";
+          div.innerHTML = `
+            <div><strong>${escapeHtml(fProfile?.name || fid)}</strong><span style="font-size:0.78rem; color:var(--muted); display:block;">@${escapeHtml(fid)}</span></div>
+            <button class="icon-action del" title="Remove friend">✕</button>
+          `;
+          div.querySelector(".del").onclick = () => removeFriend(fid);
+          friendsEl.appendChild(div);
+        }
+      }
+
+      const visibleIds = [u.userId, ...friendIds];
+      const entries = [];
+      for (const id of visibleIds) {
+        const st = await dbGet(`stats/${id}`);
+        const prof = await dbGet(`users/${id}`);
+        entries.push({
+          userId: id, name: st?.name || prof?.name || id,
+          doneToday: st?.doneToday || 0, totalToday: st?.totalToday || 0, doneMonth: st?.doneMonth || 0,
+          isMe: id === u.userId
+        });
+      }
+      entries.sort((a, b) => (b.doneToday - a.doneToday) || (b.doneMonth - a.doneMonth) || a.name.localeCompare(b.name));
+
+      rankEl.innerHTML = "";
+      entries.forEach((p, idx) => {
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        const pct = p.totalToday ? Math.round((p.doneToday / p.totalToday) * 100) : 0;
+        const row = document.createElement("div");
+        row.className = `rank-row ${p.isMe ? "is-me" : ""}`;
+        row.innerHTML = `
+          <div class="rank-left">
+            <div class="rank-pos">${medal}</div>
+            <div class="rank-user"><strong>${escapeHtml(p.name)} ${p.isMe ? "(You)" : ""}</strong><span>@${escapeHtml(p.userId)}</span></div>
+          </div>
+          <div class="rank-score"><strong>${p.doneToday} / ${p.totalToday} today (${pct}%)</strong><span>${p.doneMonth} tasks this month</span></div>
+        `;
+        rankEl.appendChild(row);
+      });
+    }
+
+    document.getElementById("refreshFriendsBtn").onclick = async () => {
+      await syncMyOnlineStats(); await refreshFriendsSection(); showToast("Friends & rankings refreshed.");
+    };
+
+    let liveCalendarEvents = [];
+    async function fetchGoogleCalendarEvents() {
+      if (!googleAccessToken) { renderCalendar(getDateKey(currentDate)); return; }
+      const y = currentDate.getFullYear(), m = currentDate.getMonth(), d = currentDate.getDate();
+      const timeMin = new Date(y, m, d, 0, 0, 0).toISOString(), timeMax = new Date(y, m, d, 23, 59, 59).toISOString();
+      try {
+        const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime`;
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+        const data = await res.json();
+        liveCalendarEvents = (data.items || []).map(ev => ({
+          id: ev.id, title: ev.summary || "(No title)",
+          time: ev.start?.dateTime ? new Date(ev.start.dateTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "All day",
+          link: ev.htmlLink, source: "google"
+        }));
+      } catch (e) { console.error(e); }
+      renderCalendar(getDateKey(currentDate));
+    }
+
+    async function createGoogleCalendarEvent(title, timeStr, dateKey) {
+      if (!googleAccessToken) return false;
+      const startIso = new Date(`${dateKey}T${timeStr || "10:00"}:00`).toISOString();
+      const endDate = new Date(new Date(startIso).getTime() + 60 * 60 * 1000).toISOString();
+      try {
+        const res = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
+          method: "POST", headers: { Authorization: `Bearer ${googleAccessToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ summary: title, start: { dateTime: startIso }, end: { dateTime: endDate } })
+        });
+        return res.ok;
+      } catch (e) { return false; }
+    }
+
+    function makeGoogleCalTemplateUrl(title, dateKey, timeStr = "10:00") {
+      const compactDate = dateKey.replace(/-/g, "");
+      const [hh, mm] = (timeStr || "10:00").split(":");
+      return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${compactDate}T${hh}${mm}00/${compactDate}T${pad((Number(hh) + 1) % 24)}${mm}00`;
+    }
+
+    function render() {
+      if (!store.currentUser) return;
+      const dateKey = getDateKey(currentDate), monthKey = getMonthKey(currentDate), day = getDayData(dateKey), dayIdx = getDayIndex(currentDate);
+      document.getElementById("dailyQuote").textContent = DAILY_THOUGHTS[((dayIdx % DAILY_THOUGHTS.length) + DAILY_THOUGHTS.length) % DAILY_THOUGHTS.length];
+      const todayKey = getDateKey(new Date()), formatted = currentDate.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      document.getElementById("dateLabel").textContent = dateKey === todayKey ? `Today · ${formatted}` : formatted;
+      renderWater(day); renderMood(day); renderTasksAndTree(day, dayIdx); renderCalendar(dateKey); renderMonthlyAchievements(monthKey);
+    }
+
+    function renderWater(day) {
+      const goal = day.waterGoal || DEFAULT_WATER_GLASSES, count = day.water || 0, pct = Math.min(100, Math.round((count / goal) * 100));
+      document.getElementById("waterStat").textContent = `${((count * 250) / 1000).toFixed(2)} L / ${((goal * 250) / 1000).toFixed(2)} L`;
+      document.getElementById("waterProgress").style.width = `${pct}%`;
+      document.getElementById("waterMlText").textContent = `${count * 250} ml / ${goal * 250} ml (${goal} × 250 ml glasses)`;
+      const cupsEl = document.getElementById("waterCups");
+      cupsEl.innerHTML = "";
+      for (let i = 1; i <= goal; i++) {
+        const btn = document.createElement("button");
+        btn.className = `cup-btn ${i <= count ? "filled" : ""}`;
+        btn.innerHTML = `💧<span>${i * 250}ml</span>`;
+        btn.onclick = () => { day.water = day.water === i ? i - 1 : i; saveStore(); render(); };
+        cupsEl.appendChild(btn);
+      }
+    }
+
+    function renderMood(day) {
+      const grid = document.getElementById("moodGrid");
+      grid.innerHTML = "";
+      const selected = MOODS.find(m => m.id === day.mood);
+      document.getElementById("moodStat").textContent = selected ? `${selected.emoji} ${selected.label}` : "Not set";
+      MOODS.forEach(m => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `mood-btn ${day.mood === m.id ? "selected" : ""}`;
+        btn.innerHTML = `<span class="emoji">${m.emoji}</span><span class="label">${m.label}</span>`;
+        btn.onclick = () => { day.mood = day.mood === m.id ? null : m.id; saveStore(); render(); };
+        grid.appendChild(btn);
+      });
+      const noteEl = document.getElementById("moodNote");
+      if (noteEl.value !== (day.note || "")) noteEl.value = day.note || "";
+    }
+
+    function renderTasksAndTree(day, dayIdx) {
+      const listEl = document.getElementById("taskList"), total = day.tasks.length, doneCount = day.tasks.filter(t => t.done).length, pct = total ? Math.round((doneCount / total) * 100) : 0, dateKey = getDateKey(currentDate);
+      document.getElementById("taskStat").textContent = `${doneCount} / ${total} done (${pct}%)`;
+      document.getElementById("taskProgress").style.width = `${pct}%`;
+
+      if (total === 0) {
+        listEl.innerHTML = `<li class="empty-state">No tasks yet today. Add one to grow your glowing leaf tree!</li>`;
+      } else {
+        listEl.innerHTML = "";
+        day.tasks.forEach(task => {
+          const li = document.createElement("li");
+          li.className = `task-item ${task.done ? "done" : ""}`;
+          li.innerHTML = `
+            <label class="task-left"><input type="checkbox" ${task.done ? "checked" : ""} /><span class="task-text">${escapeHtml(task.text)}</span></label>
+            <a class="icon-action" href="${makeGoogleCalTemplateUrl(task.text, dateKey)}" target="_blank" rel="noopener noreferrer" title="Add to Google Calendar">📅</a>
+            <button class="icon-action del" title="Delete task">✕</button>
+          `;
+          li.querySelector("input").onchange = async () => { task.done = !task.done; saveStore(); render(); await syncMyOnlineStats(); refreshFriendsSection(); };
+          li.querySelector(".del").onclick = async () => { day.tasks = day.tasks.filter(t => t.id !== task.id); saveStore(); render(); await syncMyOnlineStats(); refreshFriendsSection(); };
+          listEl.appendChild(li);
+        });
+      }
+      renderTaskTree(doneCount, total, pct, dayIdx);
+    }
+
+    function renderTaskTree(doneCount, total, pct, dayIdx) {
+      const theme = LEAF_THEMES[((dayIdx % LEAF_THEMES.length) + LEAF_THEMES.length) % LEAF_THEMES.length];
+      document.getElementById("treeLeafThemeBadge").textContent = theme.name;
+      const badgeEl = document.getElementById("treeStageBadge"), svgWrap = document.getElementById("treeSvgWrap"), captionEl = document.getElementById("treeCaption");
+      let stage = "🌱 Dormant Seed";
+      if (total > 0 && pct === 100) stage = "✨ Full Glowing Bloom";
+      else if (pct >= 70) stage = "🌳 Lush Canopy";
+      else if (pct >= 40) stage = "🌿 Growing Branches";
+      else if (doneCount > 0) stage = "🌱 Sprouting Leaves";
+      badgeEl.textContent = `${stage} · ${pct}%`;
+
+      if (total === 0) captionEl.innerHTML = `Today's leaf color: <strong>${theme.name}</strong>. Add tasks to begin growing.`;
+      else if (pct === 100) captionEl.innerHTML = `<strong>All ${total} tasks completed!</strong> Every leaf is glowing bright.`;
+      else captionEl.innerHTML = `<strong>${doneCount} of ${total}</strong> tasks done — complete more to glow at 100%!`;
+
+      const leafNodes = [
+        [130,56,0,1.05],[108,66,-35,0.95],[152,66,35,0.95],[92,86,-55,0.98],[168,86,55,0.98],[118,82,-18,0.92],[142,82,18,0.92],
+        [78,108,-70,0.95],[182,108,70,0.95],[102,106,-40,0.9],[158,106,40,0.9],[130,96,5,0.95],[86,64,-45,0.85],[174,64,45,0.85],
+        [130,38,0,1.0],[68,92,-65,0.85],[192,92,65,0.85],[114,120,-28,0.85],[146,120,28,0.85]
+      ];
+      const activeLeaves = total === 0 ? 0 : Math.max(doneCount > 0 ? 2 : 0, Math.round((pct / 100) * leafNodes.length));
+      let leavesSvg = "";
+      for (let i = 0; i < activeLeaves; i++) {
+        const [x, y, rot, sc] = leafNodes[i % leafNodes.length];
+        const fill = i % 2 === 0 ? theme.fillPrimary : theme.fillSecondary;
+        leavesSvg += `<g class="leaf-pop" transform="translate(${x},${y}) rotate(${rot}) scale(${pct === 100 ? sc * 1.12 : sc})" filter="url(#leafGlow)"><path d="M 0 12 C 9 4, 11 -10, 0 -20 C -11 -10, -9 4, 0 12 Z" fill="${fill}" opacity="0.95"/><path d="M 0 10 L 0 -16" stroke="${theme.veinColor}" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/></g>`;
+      }
+      const showBranches = pct >= 35;
+      svgWrap.innerHTML = `
+        <svg viewBox="0 0 260 225" width="265" height="225" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="leafGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.5" result="blur"/><feFlood flood-color="${theme.glowColor}" flood-opacity="0.85" result="glowCol"/><feComposite in="glowCol" in2="blur" operator="in" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <linearGradient id="trunkGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+          </defs>
+          <ellipse cx="130" cy="202" rx="78" ry="13" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+          ${doneCount === 0 ? `
+            <ellipse cx="130" cy="195" rx="10" ry="6" fill="#334155" stroke="#64748b" stroke-width="1.2"/>
+            ${total > 0 ? `<path d="M130 190 Q131 168 140 156" stroke="#64748b" stroke-width="2.5" fill="none" stroke-linecap="round"/><g transform="translate(142,154) rotate(35) scale(0.75)" filter="url(#leafGlow)"><path d="M 0 10 C 8 3, 9 -8, 0 -16 C -9 -8, -8 3, 0 10 Z" fill="${theme.fillPrimary}" opacity="0.9"/></g>` : ""}
+          ` : `
+            <path d="M114 202 Q125 190 124 152 Q123 128 126 104 L134 104 Q137 128 136 152 Q135 190 146 202 Z" fill="url(#trunkGrad)" stroke="#64748b" stroke-width="1.2"/>
+            ${showBranches ? `
+              <path d="M126 144 Q102 126 78 112" stroke="#475569" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+              <path d="M134 138 Q158 120 182 108" stroke="#475569" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+              <path d="M127 118 Q108 92 92 74" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M133 118 Q152 92 168 74" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M130 106 L130 56" stroke="#475569" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            ` : `
+              <path d="M128 130 Q114 114 104 98" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M132 130 Q146 114 156 98" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/>
+            `}
+            ${leavesSvg}
+          `}
+        </svg>
+      `;
+    }
+
+    function renderCalendar(dateKey) {
+      const dot = document.getElementById("calDot"), statusText = document.getElementById("calStatusText");
+      if (googleAccessToken) { dot.classList.add("live"); statusText.textContent = "Live Google Calendar Connected"; }
+      else { dot.classList.remove("live"); statusText.textContent = "Online Schedule (Add events or open in Google Calendar)"; }
+      const localEvents = getLocalEvents(dateKey).map(ev => ({ ...ev, source: "local" }));
+      const combined = googleAccessToken ? [...liveCalendarEvents, ...localEvents] : localEvents;
+      const listEl = document.getElementById("calEventList");
+      if (combined.length === 0) { listEl.innerHTML = `<div class="empty-state">No calendar events on this date. Add one above!</div>`; return; }
+      listEl.innerHTML = "";
+      combined.forEach(ev => {
+        const div = document.createElement("div");
+        div.className = `cal-event ${ev.source === "google" ? "source-google" : ""}`;
+        div.innerHTML = `
+          <div class="cal-event-info"><strong>${escapeHtml(ev.title)}</strong><span>${escapeHtml(ev.time || "All day")} · ${ev.source === "google" ? "Google Calendar" : "Online Event"}</span></div>
+          <div class="btn-group">
+            <a class="icon-action" href="${ev.link || makeGoogleCalTemplateUrl(ev.title, dateKey, ev.time)}" target="_blank" rel="noopener noreferrer" title="Open in Google Calendar">↗</a>
+            ${ev.source === "local" ? `<button class="icon-action del" title="Delete event">✕</button>` : ""}
+          </div>
+        `;
+        if (ev.source === "local") {
+          div.querySelector(".del").onclick = () => { const ws = getWorkspace(); ws.events[dateKey] = ws.events[dateKey].filter(item => item.id !== ev.id); saveStore(); render(); };
+        }
+        listEl.appendChild(div);
+      });
+    }
+
+    function renderMonthlyAchievements(monthKey) {
+      document.getElementById("monthTitle").textContent = `${currentDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })} Achievements`;
+      const [yearStr, monthStr] = monthKey.split("-"), year = Number(yearStr), monthIdx = Number(monthStr) - 1, daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+      const ws = getWorkspace();
+      let hydratedDays = 0, totalTasksDone = 0, moodDays = 0;
+      const calEl = document.getElementById("monthCalendar"), activeKey = getDateKey(currentDate);
+      calEl.innerHTML = "";
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${monthKey}-${pad(d)}`, entry = ws.days[key];
+        let moodEmoji = "", hasData = false;
+        if (entry) {
+          if ((entry.water || 0) >= (entry.waterGoal || DEFAULT_WATER_GLASSES)) hydratedDays++;
+          totalTasksDone += (entry.tasks || []).filter(t => t.done).length;
+          if (entry.mood) { moodDays++; const found = MOODS.find(m => m.id === entry.mood); if (found) moodEmoji = found.emoji; }
+          if ((entry.water || 0) > 0 || (entry.tasks || []).length > 0 || entry.mood) hasData = true;
+        }
+        const cell = document.createElement("div");
+        cell.className = `day-cell ${hasData ? "has-data" : ""} ${key === activeKey ? "active-day" : ""}`;
+        cell.innerHTML = `<span>${d}</span>${moodEmoji ? `<span class="mini-emoji">${moodEmoji}</span>` : ""}`;
+        cell.onclick = () => { currentDate = new Date(year, monthIdx, d); if (googleAccessToken) fetchGoogleCalendarEvents(); else render(); };
+        calEl.appendChild(cell);
+      }
+
+      document.getElementById("statHydratedDays").textContent = hydratedDays;
+      document.getElementById("statTasksDone").textContent = totalTasksDone;
+      document.getElementById("statMoodDays").textContent = moodDays;
+
+      const badges = [
+        { icon: "💧", title: "3L Wave", desc: "Hit 3L water goal 5 days", unlocked: hydratedDays >= 5 },
+        { icon: "🌸", title: "Bloom Keeper", desc: "Complete 15 tasks this month", unlocked: totalTasksDone >= 15 },
+        { icon: "🔥", title: "Mindful Heart", desc: "Log mood for 7 days", unlocked: moodDays >= 7 },
+        { icon: "👑", title: "Daily Flow Master", desc: "10 hydrated days + 30 tasks", unlocked: hydratedDays >= 10 && totalTasksDone >= 30 }
+      ];
+      document.getElementById("badgeCount").textContent = `${badges.filter(b => b.unlocked).length} / ${badges.length} badges`;
+      const badgesGrid = document.getElementById("badgesGrid");
+      badgesGrid.innerHTML = "";
+      badges.forEach(b => {
+        const div = document.createElement("div");
+        div.className = `badge-card ${b.unlocked ? "unlocked" : ""}`;
+        div.innerHTML = `<div class="badge-icon">${b.icon}</div><div class="badge-info"><strong>${b.title}</strong><span>${b.desc}</span></div>`;
+        badgesGrid.appendChild(div);
+      });
+
+      const goals = getMonthlyGoals(monthKey), goalListEl = document.getElementById("monthlyGoalList");
+      if (goals.length === 0) { goalListEl.innerHTML = `<li class="empty-state">Add your monthly goals or wins!</li>`; }
+      else {
+        goalListEl.innerHTML = "";
+        goals.forEach(g => {
+          const li = document.createElement("li");
+          li.className = `task-item ${g.done ? "done" : ""}`;
+          li.innerHTML = `<label class="task-left"><input type="checkbox" ${g.done ? "checked" : ""} /><span class="task-text">${escapeHtml(g.text)}</span></label><button class="icon-action del" title="Delete goal">✕</button>`;
+          li.querySelector("input").onchange = () => { g.done = !g.done; saveStore(); render(); };
+          li.querySelector(".del").onclick = () => { ws.monthlyGoals[monthKey] = goals.filter(item => item.id !== g.id); saveStore(); render(); };
+          goalListEl.appendChild(li);
+        });
+      }
+    }
+
+    document.getElementById("prevDayBtn").onclick = () => { currentDate.setDate(currentDate.getDate() - 1); if (googleAccessToken) fetchGoogleCalendarEvents(); else render(); };
+    document.getElementById("nextDayBtn").onclick = () => { currentDate.setDate(currentDate.getDate() + 1); if (googleAccessToken) fetchGoogleCalendarEvents(); else render(); };
+    document.getElementById("todayBtn").onclick = () => { currentDate = new Date(); if (googleAccessToken) fetchGoogleCalendarEvents(); else render(); };
+
+    document.getElementById("incGoalBtn").onclick = () => {
+      const ws = getWorkspace(), day = getDayData(getDateKey(currentDate));
+      day.waterGoal = Math.min(24, (day.waterGoal || DEFAULT_WATER_GLASSES) + 1);
+      ws.defaultWaterGoal = day.waterGoal; saveStore(); render();
+    };
+    document.getElementById("decGoalBtn").onclick = () => {
+      const ws = getWorkspace(), day = getDayData(getDateKey(currentDate));
+      day.waterGoal = Math.max(1, (day.waterGoal || DEFAULT_WATER_GLASSES) - 1);
+      if (day.water > day.waterGoal) day.water = day.waterGoal;
+      ws.defaultWaterGoal = day.waterGoal; saveStore(); render();
+    };
+    document.getElementById("moodNote").addEventListener("input", (e) => {
+      getDayData(getDateKey(currentDate)).note = e.target.value; saveStore();
+    });
+    document.getElementById("taskForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("taskInput"), text = input.value.trim();
+      if (!text) return;
+      getDayData(getDateKey(currentDate)).tasks.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), text, done: false });
+      input.value = ""; saveStore(); render();
+      await syncMyOnlineStats(); refreshFriendsSection();
+    });
+    document.getElementById("calEventForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById("calTitleInput"), timeInput = document.getElementById("calTimeInput");
+      const title = titleInput.value.trim(), time = timeInput.value || "10:00";
+      if (!title) return;
+      const dateKey = getDateKey(currentDate);
+      if (googleAccessToken) {
+        const created = await createGoogleCalendarEvent(title, time, dateKey);
+        if (created) { titleInput.value = ""; await fetchGoogleCalendarEvents(); return; }
+      }
+      getLocalEvents(dateKey).push({ id: Date.now().toString(36), title, time });
+      titleInput.value = ""; saveStore(); render();
+    });
+    document.getElementById("syncGoogleCalBtn").onclick = () => {
+      if (!googleAccessToken) { showToast("Click ↗ on any event or task to open Google Calendar."); return; }
+      fetchGoogleCalendarEvents();
+    };
+    document.getElementById("monthlyGoalForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("monthlyGoalInput"), text = input.value.trim();
+      if (!text) return;
+      getMonthlyGoals(getMonthKey(currentDate)).push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), text, done: false });
+      input.value = ""; saveStore(); render();
+    });
+
+    updateAuthUI();
+    render();
+    if (store.currentUser) {
+      syncMyOnlineStats().then(refreshFriendsSection);
+    }
+  </script>
+</body>
+</html>
